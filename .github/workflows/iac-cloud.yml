@@ -2,7 +2,7 @@ name: iac-cloud
 
 on:
   pull_request:
-    branches: [main]          # PR  -> plan
+    branches: [main]          # PR  -> plan (se revisa antes de aplicar)
   push:
     branches: [main]          # main -> apply + smoke test
   workflow_dispatch:          # manual -> plan | apply | destroy
@@ -15,28 +15,27 @@ on:
 
 permissions:
   contents: read
+  id-token: write             # OIDC: token firmado por GitHub para asumir el rol en AWS
 
 concurrency:
   group: iac-cloud            # nunca dos ejecuciones sobre el mismo state
   cancel-in-progress: false
 
 env:
-  TF_DIR: aws                 # CAMBIAR: aws | azure | gcp
-  # Credenciales: cargar como secrets SOLO las de tu nube
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
-  ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
-  ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
-  ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-  GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+  TF_DIR: aws                 # nube elegida: AWS (us-east-2)
+  # Sin claves estáticas: credenciales temporales vía OIDC (ver paso "Credenciales AWS")
 
 jobs:
   iac:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - name: Credenciales AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::457941097370:role/gh-lab-iac
+          aws-region: us-east-2
 
       - uses: opentofu/setup-opentofu@v2
         with:
