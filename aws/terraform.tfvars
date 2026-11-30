@@ -1,2 +1,2 @@
-owner   = "UCU-Estudiante" # CAMBIAR por tu usuario
+owner   = "SebastianCuneo"
 mensaje = "Hola desde IaC"
